@@ -84,19 +84,19 @@
 #block[
   #box(height: IMAGE_BOX_MAX_WIDTH, width: IMAGE_BOX_MAX_WIDTH)[
     #align(start + horizon)[
-      #image("res/UM.svg")
+      #image("../res/UM.svg")
     ]
   ]
   #h(1fr)
   #box(height: IMAGE_BOX_MAX_WIDTH, width: IMAGE_BOX_MAX_WIDTH)[
     #align(center + horizon)[
-      #image("res/FdS.png")
+      #image("../res/FdS.png")
     ]
   ]
   #h(1fr)
   #box(height: IMAGE_BOX_MAX_WIDTH, width: IMAGE_BOX_MAX_WIDTH)[
     #align(end + horizon)[
-      #image("res/DI.png")
+      #image("../res/DI.png")
     ]
   ]
 ]
