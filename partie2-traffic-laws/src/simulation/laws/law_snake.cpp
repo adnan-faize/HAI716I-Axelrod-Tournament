@@ -1,6 +1,9 @@
+#include <stdexcept>
+
 #include <shared/types.hpp>
 #include <simulation/grid.hpp>
 #include <simulation/law.hpp>
+#include <vector>
 
 namespace {
 
@@ -11,7 +14,7 @@ namespace {
 
             void validate_grid(const Grid& grid) const override;
 
-            virtual std::vector<position> legal_moves(const Grid& grid, position from) const override;
+            std::vector<position> legal_moves(const Grid& grid, position from) const override;
     };
 
     REGISTER_LAW(SnakeLaw)
@@ -22,10 +25,18 @@ namespace {
     }
 
     void SnakeLaw::validate_grid(const Grid& grid) const {
-
+        if (grid.size() % 2 != 0) {
+            throw std::invalid_argument("Law snake requires an even grid size");
+        }
     }
 
     std::vector<position> SnakeLaw::legal_moves(const Grid& grid, position from) const {
-
+        std::vector<position> moves;
+        const int n = grid.size();
+        if (!grid.in_bounds(from) || grid.is_obstacle(from)) { return moves; }
+        position next = from;
+        if (from.x == 0 && from.y > 0) {
+            // TODO : complete
+        }
     }
 }

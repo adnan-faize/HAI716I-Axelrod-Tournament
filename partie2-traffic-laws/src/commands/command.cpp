@@ -16,8 +16,8 @@ int Command::parse_arguments(int argc, char** argv, Config& cfg) {
 
 }
 
-int Command::run_command(int argc, char** argv, Config& cfg) {
-
+int Command::run_command(int argc, char** argv, Config& cfg) const {
+    
     return EXIT_SUCCESS;
 }
 

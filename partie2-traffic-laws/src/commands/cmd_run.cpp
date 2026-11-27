@@ -24,7 +24,10 @@ namespace {
         return "Run a single simulation instance.";
     }
     void RunCommand::print_usage() const {
-        std::cout << "usage" << std::endl;
+        std::cout <<
+            "\n"
+            "\n"
+            << std::endl;
         print_shared_usage();
     }
 

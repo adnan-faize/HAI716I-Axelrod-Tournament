@@ -24,6 +24,7 @@ class Law {
 
         virtual std::vector<position> legal_moves(const Grid& grid, position from) const = 0;
 
+        // TODO : complete
 
 };
 

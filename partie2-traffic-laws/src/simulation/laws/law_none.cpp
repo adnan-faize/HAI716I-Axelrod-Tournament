@@ -11,23 +11,34 @@ namespace {
             std::string name() const override;
             std::string description() const override;
 
-            void validate_grid(const Grid& grid) const override;
-
-            virtual std::vector<position> legal_moves(const Grid& grid, position from) const override;
+            std::vector<position> legal_moves(const Grid& grid, position from) const override;
     };
 
     REGISTER_LAW(NoneLaw)
 
     std::string NoneLaw::name() const { return "none"; }
     std::string NoneLaw::description() const {
-        return "anarchy";
-    }
-
-    void NoneLaw::validate_grid(const Grid& grid) const {
-
+        return "anarchy"; // TODO : complete with real description
     }
 
     std::vector<position> NoneLaw::legal_moves(const Grid& grid, position from) const {
-
+        std::vector<position> moves;
+        if (!grid.in_bounds(from) || grid.is_obstacle(from)) { return moves; }
+        const position dirs [4] = {
+            { -1,  0 },
+            {  1,  0 },
+            {  0, -1 },
+            {  0,  1 }
+        };
+        for (position dir : dirs) {
+            position next = {
+                .x = from.x + dir.x,
+                .y = from.y + dir.y
+            };
+            if (grid.in_bounds(next) && !grid.is_obstacle(next)) {
+                moves.push_back(next);
+            }
+        }
+        return moves;
     }
 }

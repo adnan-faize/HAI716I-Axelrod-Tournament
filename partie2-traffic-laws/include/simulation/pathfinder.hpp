@@ -6,5 +6,5 @@
 
 class Pathfinder {
     public:
-        static position next_step(const Grid& grid, position start, position goal, Law& law);
+        static position next_step(const Grid& grid, position start, position goal, const Law& law);
 };

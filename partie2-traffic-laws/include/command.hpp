@@ -31,7 +31,7 @@ class Command {
         virtual std::string description() const = 0;
         virtual void print_usage() const = 0;
 
-        int run_command(int argc, char** argv, Config& cfg);
+        int run_command(int argc, char** argv, Config& cfg) const;
 };
 
 class CommandRegistry {
