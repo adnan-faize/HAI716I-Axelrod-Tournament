@@ -20,7 +20,7 @@ class Law {
         virtual std::string name() const = 0;
         virtual std::string description() const = 0;
 
-        virtual void validate_grid(const Grid& grid) const;
+        virtual void validate_grid(const Grid& grid) const = 0;
 
         virtual std::vector<position> legal_moves(const Grid& grid, position from) const = 0;
 

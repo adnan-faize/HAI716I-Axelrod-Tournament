@@ -38,5 +38,6 @@ namespace {
         if (from.x == 0 && from.y > 0) {
             // TODO : complete
         }
+        return moves;
     }
 }

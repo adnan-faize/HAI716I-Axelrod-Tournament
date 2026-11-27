@@ -11,6 +11,8 @@ namespace {
             std::string name() const override;
             std::string description() const override;
 
+            void validate_grid(const Grid&) const override { }
+
             std::vector<position> legal_moves(const Grid& grid, position from) const override;
     };
 
