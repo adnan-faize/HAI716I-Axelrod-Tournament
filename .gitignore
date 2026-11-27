@@ -3,3 +3,5 @@ cmake/
 data/
 build/
 assets/
+
+/compile_commands.json
