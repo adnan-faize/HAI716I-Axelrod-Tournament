@@ -3,36 +3,40 @@
 #include <string>
 #include <map>
 
+#include <shared/config.hpp>
+
 class Command {
     private:
-        
-    
+        int parse_arguments(int argc, char** argv, Config& cfg);
+
     protected:
         enum SharedOptionCode : int {
-            OPT_
+            OPT_OBSTACLES = 256,
+            OPT_CHEATERS = 257,
+            OPT_SUBCOMMAND_START = 300
         };
 
+        virtual int execute(Config& cfg) = 0;
 
-
-        
+        void print_shared_usage() const;
     public:
         virtual ~Command() = default;
 
         virtual std::string name() const = 0;
         virtual std::string description() const = 0;
-        virtual void help() const = 0;
+        virtual void print_usage() const = 0;
 
-        virtual int run_command(int argc, char** argv);
+        virtual int run_command(int argc, char** argv, Config& cfg);
 };
 
 class CommandRegistry {
     private:
-        static std::map<std::string, Command*>& commands();
+        static std::map<std::string, const Command*>& commands();
 
     public:
         CommandRegistry() = delete;
 
-        static bool registerCommand(Command* cmd);
-        static Command* find(const std::string& name);
-        static const std::map<std::string, Command*>& all();
+        static bool register_command(Command* cmd);
+        static const Command* find(const std::string& name);
+        static const std::map<std::string, const Command*>& all();
 };
