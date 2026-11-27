@@ -3,6 +3,6 @@ cmake/
 data/
 build/
 assets/
-.cache/
+
 
 /compile_commands.json

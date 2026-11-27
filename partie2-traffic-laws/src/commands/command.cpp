@@ -13,7 +13,7 @@ void Command::print_usage() const {
 }
 
 int Command::parse_arguments(int argc, char** argv, Config& cfg) {
-    
+
 }
 
 int Command::run_command(int argc, char** argv, Config& cfg) {

@@ -16,17 +16,22 @@ class Command {
             OPT_SUBCOMMAND_START = 300
         };
 
+        Command() = default;
+
         virtual int execute(Config& cfg) = 0;
 
         void print_shared_usage() const;
     public:
         virtual ~Command() = default;
 
+        Command(const Command&) = delete;
+        Command& operator = (const Command&) = delete;
+
         virtual std::string name() const = 0;
         virtual std::string description() const = 0;
         virtual void print_usage() const = 0;
 
-        virtual int run_command(int argc, char** argv, Config& cfg);
+        int run_command(int argc, char** argv, Config& cfg);
 };
 
 class CommandRegistry {
@@ -40,3 +45,9 @@ class CommandRegistry {
         static const Command* find(const std::string& name);
         static const std::map<std::string, const Command*>& all();
 };
+
+#define REGISTER_COMMAND(CommandClass)                   \
+    const bool registered_##CommandClass = [] {          \
+        static CommandClass inst;                        \
+        return CommandRegistry::register_command(&inst); \
+    }();
