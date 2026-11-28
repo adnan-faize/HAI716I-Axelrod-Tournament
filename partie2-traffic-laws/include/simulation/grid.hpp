@@ -1,5 +1,6 @@
 #pragma once
 
+#include <random>
 #include <vector>
 
 #include <shared/types.hpp>
@@ -23,7 +24,5 @@ class Grid {
         void set_obstacle(position pos, bool blocked);
         int free_cell_count() const;
 
-        position random_free_cell() const;
-
-        
+        position random_free_cell(std::mt19937& rng) const;
 };

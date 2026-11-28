@@ -7,7 +7,7 @@ namespace {
 
     class ReplayCommand final : public Command {
         protected:
-            int execute(Config& cfg) override;
+            int execute(Config& cfg) const override;
 
         public:
             std::string name() const override;
@@ -31,7 +31,8 @@ namespace {
         print_shared_usage();
     }
 
-    int ReplayCommand::execute(Config& cfg) {
+    int ReplayCommand::execute(Config& cfg) const {
+        (void)cfg;
         // todo
         return EXIT_SUCCESS;
     }

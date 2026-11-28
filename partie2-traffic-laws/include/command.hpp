@@ -1,13 +1,16 @@
 #pragma once
 
-#include <string>
+#include <getopt.h>
 #include <map>
+#include <string>
+#include <vector>
 
 #include <shared/config.hpp>
 
 class Command {
     private:
-        int parse_arguments(int argc, char** argv, Config& cfg);
+        enum class ParseResult { OK, HELP, ERROR };
+        ParseResult parse_arguments(int argc, char** argv, Config& cfg) const;
 
     protected:
         enum SharedOptionCode : int {
@@ -18,9 +21,25 @@ class Command {
 
         Command() = default;
 
-        virtual int execute(Config& cfg) = 0;
+        virtual std::string extra_short_options() const { return ""; }
+        virtual std::vector<struct option> extra_long_options() const { return {}; }
+        virtual bool handle_option(int opt, const char* optarg, Config& cfg) const {
+            (void)opt;
+            (void)optarg;
+            (void)cfg;
+            return false;
+        }
+        virtual bool handle_positional_args(int argc, char** argv, Config& cfg) const {
+            (void)argv;
+            (void)cfg;
+            return argc == 0;
+        }
+        virtual bool needs_robots() const { return true; }
+
+        virtual int execute(Config& cfg) const = 0;
 
         void print_shared_usage() const;
+
     public:
         virtual ~Command() = default;
 
