@@ -39,14 +39,13 @@ int Grid::free_cell_count() const {
     return static_cast<int>(std::count(m_obstacles.begin(), m_obstacles.end(), false));
 }
 
-position Grid::random_free_cell(std::mt19937& rng) const {
-    int count = 0;
+position Grid::random_free_cell(FastRng& rng) const {
+    uint32_t count = 0;
     int chosen = -1;
     for (int i = 0; i < m_n * m_n; ++i) {
         if (!m_obstacles[i]) {
             ++count;
-            std::uniform_int_distribution<int> dist(0, count - 1);
-            if (dist(rng) == 0) {
+            if (rng.next_bounded_u32(count) == 0) {
                 chosen = i;
             }
         }

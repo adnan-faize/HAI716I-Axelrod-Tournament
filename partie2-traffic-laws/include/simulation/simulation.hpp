@@ -1,9 +1,9 @@
 #pragma once
 
-#include <random>
 #include <vector>
 
 #include <shared/config.hpp>
+#include <shared/fast_rng.hpp>
 #include <shared/types.hpp>
 #include <simulation/grid.hpp>
 #include <simulation/law.hpp>
@@ -14,7 +14,7 @@ class Simulation {
         const Law& m_law;
         const Law& m_none_law;
         Grid m_grid;
-        std::mt19937 m_rng;
+        FastRng m_rng;
         std::vector<Robot> m_robots;
         Metrics m_metrics;
 

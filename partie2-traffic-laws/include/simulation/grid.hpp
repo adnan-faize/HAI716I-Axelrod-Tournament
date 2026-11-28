@@ -1,8 +1,8 @@
 #pragma once
 
-#include <random>
 #include <vector>
 
+#include <shared/fast_rng.hpp>
 #include <shared/types.hpp>
 
 class Law;
@@ -24,5 +24,5 @@ class Grid {
         void set_obstacle(position pos, bool blocked);
         int free_cell_count() const;
 
-        position random_free_cell(std::mt19937& rng) const;
+        position random_free_cell(FastRng& rng) const;
 };

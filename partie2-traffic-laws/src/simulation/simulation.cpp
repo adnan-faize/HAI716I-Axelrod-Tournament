@@ -28,7 +28,7 @@ Simulation::Simulation(const Config& cfg, const Law& law)
         const int num_obstacles = static_cast<int>(std::round(m_cfg.obstacles * total_cells));
         std::vector<int> indices(total_cells);
         std::iota(indices.begin(), indices.end(), 0);
-        std::shuffle(indices.begin(), indices.end(), m_rng);
+        m_rng.shuffle(indices);
         for (int i = 0; i < num_obstacles; ++i) {
             m_grid.set_obstacle(m_grid.from_index(indices[i]), true);
         }
@@ -51,12 +51,12 @@ Simulation::Simulation(const Config& cfg, const Law& law)
             free_positions.push_back(p);
         }
     }
-    std::shuffle(free_positions.begin(), free_positions.end(), m_rng);
+    m_rng.shuffle(free_positions);
 
     const int num_cheaters = static_cast<int>(std::round(m_cfg.cheaters * num_robots));
     std::vector<int> robot_order(num_robots);
     std::iota(robot_order.begin(), robot_order.end(), 0);
-    std::shuffle(robot_order.begin(), robot_order.end(), m_rng);
+    m_rng.shuffle(robot_order);
     std::vector<bool> cheater_flags(num_robots, false);
     for (int i = 0; i < num_cheaters; ++i) {
         cheater_flags[robot_order[i]] = true;
@@ -142,8 +142,8 @@ void Simulation::resolve_conflicts(std::vector<position>& intended) {
                         winner = *std::min_element(group.begin(), group.end(),
                             [&](int a, int b) { return m_robots[a].id < m_robots[b].id; });
                     } else { // "random"
-                        std::uniform_int_distribution<size_t> dist(0, group.size() - 1);
-                        winner = group[dist(m_rng)];
+                        uint32_t pick = m_rng.next_bounded_u32(static_cast<uint32_t>(group.size()));
+                        winner = group[pick];
                     }
                 }
 

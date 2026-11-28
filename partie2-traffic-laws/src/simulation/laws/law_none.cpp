@@ -48,5 +48,4 @@ namespace {
         }
         return moves;
     }
-
 }

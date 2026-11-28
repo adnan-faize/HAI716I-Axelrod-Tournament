@@ -1,12 +1,13 @@
 #include <cstdlib>
-#include <filesystem>
-#include <fstream>
-#include <iomanip>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
 #include <command.hpp>
+#include <output/console_output.hpp>
+#include <output/csv_output.hpp>
+#include <output/terminal_grid.hpp>
 #include <simulation/law.hpp>
 #include <simulation/simulation.hpp>
 
@@ -14,7 +15,12 @@ namespace {
 
     class RunCommand final : public Command {
         private:
+            enum RunOptionCode : int {
+                OPT_DELAY = OPT_SUBCOMMAND_START
+            };
+
             mutable std::string m_law_name = "none";
+            mutable int m_delay_ms = 50;
 
         protected:
             std::string extra_short_options() const override;
@@ -44,17 +50,26 @@ namespace {
 
     std::vector<struct option> RunCommand::extra_long_options() const {
         return {
-            { "law", required_argument, nullptr, 'l' }
+            { "law",   required_argument, nullptr, 'l' },
+            { "delay", required_argument, nullptr, OPT_DELAY }
         };
     }
 
     bool RunCommand::handle_option(int opt, const char* optarg, Config& cfg) const {
         (void)cfg;
-        if (opt == 'l') {
-            m_law_name = optarg;
-            return true;
+        switch (opt) {
+            case 'l':
+                m_law_name = optarg;
+                return true;
+            case OPT_DELAY: {
+                int val = std::stoi(optarg);
+                if (val < 0) { throw std::invalid_argument("--delay must be >= 0"); }
+                m_delay_ms = val;
+                return true;
+            }
+            default:
+                return false;
         }
-        return false;
     }
 
     void RunCommand::print_usage() const {
@@ -64,6 +79,7 @@ namespace {
             "\n"
             "Options :\n"
             "  -l, --law <name>         Social law : none | snake (default : none)\n"
+            "      --delay <ms>         Delay between frames in ms (default : 50)\n"
             "\n"
             << std::endl;
         print_shared_usage();
@@ -73,55 +89,26 @@ namespace {
         const Law& law = LawRegistry::get(m_law_name);
         Simulation sim(cfg, law);
 
-        for (int t = 0; t < cfg.steps; ++t) {
+        TerminalGrid grid_view(cfg.quiet, m_delay_ms);
+        grid_view.begin(sim, cfg, law);
+
+        for (int t = 1; t <= cfg.steps && !grid_view.interrupted(); ++t) {
             sim.step();
+            grid_view.update(sim, cfg, law, t);
         }
 
-        const Metrics& m = sim.metrics();
-        const int n_robots = sim.robot_count();
+        grid_view.end();
 
-        if (!cfg.quiet) {
-            std::cout << std::fixed << std::setprecision(2)
-                << "=== Simulation Results ===\n"
-                << "Law                  : " << law.name() << "\n"
-                << "Grid size            : " << cfg.size << "x" << cfg.size << "\n"
-                << "Robots               : " << n_robots << "\n"
-                << "Steps                : " << cfg.steps << "\n"
-                << "Seed                 : " << cfg.seed << "\n"
-                << "Conflict policy      : " << cfg.conflict << "\n"
-                << "Obstacles ratio      : " << cfg.obstacles << "\n"
-                << "Cheaters ratio       : " << cfg.cheaters << "\n"
-                << "--------------------------\n"
-                << "Total conflicts      : " << m.total_conflicts << "\n"
-                << "Destinations reached : " << m.destinations_reached << "\n"
-                << "Avg steps per trip   : " << m.average_steps_per_trip() << "\n"
-                << "Idle steps           : " << m.idle_steps << "\n";
+        if (grid_view.interrupted()) {
+            return 130;
         }
 
         if (!cfg.output.empty()) {
-            const bool write_header = !std::filesystem::exists(cfg.output) ||
-                                      std::filesystem::file_size(cfg.output) == 0;
-            std::ofstream out(cfg.output, std::ios::app);
-            if (!out) {
-                std::cerr << "Failed to open output file: " << cfg.output << std::endl;
+            SimulationRecord record = SimulationRecord::from_simulation(sim, cfg, law);
+            if (!CsvOutput::export_run(record, cfg.output, true)) {
                 return EXIT_FAILURE;
             }
-            if (write_header) {
-                out << "law,size,robots,steps,seed,conflict,obstacles,cheaters,"
-                       "total_conflicts,destinations_reached,avg_steps_per_trip,idle_steps\n";
-            }
-            out << law.name() << ","
-                << cfg.size << ","
-                << n_robots << ","
-                << cfg.steps << ","
-                << cfg.seed << ","
-                << cfg.conflict << ","
-                << cfg.obstacles << ","
-                << cfg.cheaters << ","
-                << m.total_conflicts << ","
-                << m.destinations_reached << ","
-                << m.average_steps_per_trip() << ","
-                << m.idle_steps << "\n";
+            ConsoleOutput::print_export_confirmation(cfg.output, cfg.quiet);
         }
 
         return EXIT_SUCCESS;
