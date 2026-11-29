@@ -130,51 +130,225 @@
   - Règle : auncune restriction ; chaque robot peut se déplacer vers les 4 cases voisines libres (N/S/E/W) et suit un plus court chemin (BFS).
   - Gain / Coût attendu : trajets les plus courts ($O(n)$), mais forte congestion et blocages dès que la densité augmente.
 - *Loi du serpent (cours 5) :*
-  - Règle :
-  - Gain / Coût attendu :
+  - Règle : impose un cycle hamiltonien orienté unique parcourant toute la grille (nécessite $n$ pair).
+  - Gain / Coût attendu : garantit 0 conflit et 0 pas d'attente sans obstacle, au prix de détours importants ($O(n^2)$ pas par trajet).
 - *Loi vortex :*
-  - Règle :
-  - Gain / Coût attendu :
+  - Règle : les anneaux concentriques $r = min(x, y, n-1-x, n-1-y)$ tournent alternativement dans le sens horaire ($r$ pair) et anti-horaire ($r$ impair), reliés par des ponts cardinaux (`x == n/2` vers l'intérieur, `y == n/2` vers l'extérieur). Repli orthogonal local si toutes les arêtes légales sont bloquées par des obstacles.
+  - Utilité : fortement connexe pour tout $n >= 4$ (chaque anneau est un cycle complet qui croise les deux axes de transition).
+  - Gain / Coût attendu : supprime les face-à-face sur les anneaux tout en gardant des trajets en $O(n)$.
 - *Loi roundabout :*
-  - Règle :
-  - Gain / Coût attendu :
+  - Règle : chaque bloc $2 times 2$ circule dans le sens horaire, avec une sortie à sens unique par case vers le bloc voisin (nécessite $n$ pair). Repli orthogonal local si les sorties sont bloquées par des obstacles.
+  - Utilité : fortement connexe sur toute grille paire $n >= 4$ (chaque bloc est un cycle de 4 cases et chaque paire de lignes/colonnes forme des voies parallèles de sens opposés).
+  - Gain / Coût attendu : aucune arête bidirectionnelle (0 échange face-à-face) et facteur de branchement de 2 permettant des trajets très courts ($O(n)$).
 
 = Étape 1 : Moteur de Simulation avec lois _none_ et _snake_
 
+== Mesures de référence ($10 times 10$, 20 robots, 5 destinations/robot, graine 42)
+
+```bash
+./build/main run -l none  -n 10 -r 20 -g 5 -t 5000 -s 42
+./build/main run -l snake -n 10 -r 20 -g 5 -t 5000 -s 42
+```
+
 #grid(
-  
+  columns: (1fr, 1fr),
+  gutter: 6pt,
+  figure(
+    image("data/a.png"),
+    caption: [Sans loi]
+  ),
+  figure(
+    image("data/b.png"),
+    caption: [Loi du serpent]
+  )
 )
+
+== Coût de la garantie du serpent et évolution avec le nombre de robots
+
+Sur une grille $10 times 10$, le serpent élimine totalement les collisions (`0` conflit, `0` pas d'attente), mais multiplie la longueur moyenne d'un trajet par 4.14× (`53.39` pas contre `12.88` pour `none`), car la distance moyenne le long d'un cycle hamiltonien de $n^2 = 100$ cases est d'environ $n^2 / 2 = 50$ pas.
+
+Évolution avec le nombre de robots ($10 times 10$, `-g 5 -t 5000 -s 42`, `d = 0.1, 0.2, 0.3, 0.5, 0.7`) :
+
+#figure(
+  align(center)[#table(
+    columns: 3,
+    align: (auto,auto,auto,),
+    table.header([Robots], [`none` (pas / conflits / moy)], [`snake` (pas / conflits / moy)],),
+    table.hline(),
+    [10], [63 / 38 / 9.02], [288 / 0 / 44.50],
+    [20], [99 / 229 / 12.88], [369 / 0 / 53.39],
+    [30], [114 / 600 / 17.97], [333 / 0 / 48.13],
+    [50], [5000 (bloqué, 247/250) / 5161 / 40.59], [409 / 0 / 50.64],
+    [70], [5000 (bloqué, 145/350) / 101275 / 56.74], [402 / 0 / 51.45]
+  )]
+  , kind: table
+)
+
+- Critère de décision : tant que la densité est faible ($<= 30%$ sur $10 times 10$), `none` termine nettement plus vite que `snake` malgré les conflits. Dès que la densité atteint 50 % ou plus, `none` s'effondre dans la congestion (explosion quadratique des conflits et interblocages) et n'arrive plus à terminer dans la limite de `5000` pas, tandis que `snake` garde un coût constant ($approx 50$ pas/trajet, `0` conflit). La loi du serpent vaut donc son coût dès que le taux de congestion de `none` dépasse son surcoût de détour $O(n^2)$ (ici à partir de ~40–50 % d'occupation), ou lorsque la sûreté stricte (0 collision) est exigée.
 
 = Étape 2 : Deux nouvelles lois : _vortex_ et _roundabout_
 
+```bash
+./build/main run -l vortex     -n 10 -r 20 -g 5 -t 5000 -s 42
+./build/main run -l roundabout -n 10 -r 20 -g 5 -t 5000 -s 42
+```
+
 #grid(
-  
+  columns: (1fr, 1fr),
+  gutter: 6pt,
+  figure(
+    image("data/a.png"),
+    caption: [Loi vortex]
+  ),
+  figure(
+    image("data/b.png"),
+    caption: [Loi roundabout]
+  )
 )
+
+*Analyse* :
+- `vortex` réduit les conflits de 86 % par rapport à `none` ($32$ contre $229$) pour un temps total quasi identique ($107$ pas contre $99$).
+- `roundabout` est la plus rapide des 4 lois ($72$ pas totaux, $9.21$ pas/trajet), tout en divisant les conflits par $4.2times$ par rapport à `none`.
 
 = Étape 3 : Modifications de l'environnement
 
 == Modification 1 : Variation de la densité (`-d 0.1, 0.3, 0.5, 0.7`)
 
+Précitions :
+- `none` devrait s'effondrer à partir de $d >= 0.5$ à cause des blocages mutuels.
+- `snake` doit rester invariant à 0 conflit quelle que soit la densité.
+- `vortex` et `roundabout` devraient rester beaucoup plus rapides que `snake` tout en résistant mieux que `none` grâce à l'absence de face-à-face.
+
+```bash
+for d in 0.1 0.3 0.5 0.7; do
+  for l in none snake vortex roundabout; do
+    ./build/main run -l $l -n 10 -d $d -g 5 -t 5000 -s 42 -q -o densite.csv
+  done
+done
+```
+
 #grid(
-  
+  columns: (1fr, 1fr, 1fr, 1fr),
+  rows: (auto, auto, auto, auto),
+  gutter: 6pt,
+  figure(
+    image("data/a.png"),
+    caption: [Sans loi, densité 0.1]
+  ),
+  figure(
+    image("data/b.png"),
+    caption: [Sans loi, densité 0.3]
+  ),
+  figure(
+    image("data/a.png"),
+    caption: [Sans loi, densité 0.5]
+  ),
+  figure(
+    image("data/b.png"),
+    caption: [Sans loi, densité 0.7]
+  ),
+  figure(
+    image("data/a.png"),
+    caption: [Loi du serpent, densité 0.1]
+  ),
+  figure(
+    image("data/b.png"),
+    caption: [Loi du serpent, densité 0.3]
+  ),
+  figure(
+    image("data/a.png"),
+    caption: [Loi du serpent, densité 0.5]
+  ),
+  figure(
+    image("data/b.png"),
+    caption: [Loi du serpent, densité 0.7]
+  ),
+  figure(
+    image("data/a.png"),
+    caption: [Loi vortex, densité 0.1]
+  ),
+  figure(
+    image("data/b.png"),
+    caption: [Loi vortex, densité 0.3]
+  ),
+  figure(
+    image("data/a.png"),
+    caption: [Loi vortex, densité 0.5]
+  ),
+  figure(
+    image("data/b.png"),
+    caption: [Loi vortex, densité 0.7]
+  ),
+  figure(
+    image("data/a.png"),
+    caption: [Loi roundabout, densité 0.1]
+  ),
+  figure(
+    image("data/b.png"),
+    caption: [Loi roundabout, densité 0.3]
+  ),
+  figure(
+    image("data/a.png"),
+    caption: [Loi roundabout, densité 0.5]
+  ),
+  figure(
+    image("data/b.png"),
+    caption: [Loi roundabout, densité 0.7]
+  )
 )
 
 == Modification 2 : Ajout d'obstacles (`--obstacles 0.1, 0.25`)
 
+Prédiction : 
+- `snake` va être très fortement pénalisé car un seul obstacle coupe le cycle hamiltonien.
+- `none`, `vortex` et `roundabout` devraient continuer à fonctionner grâce au repli orthogonal et à la replanification, avec une dégradation proportionnelle au taux d'obstacles.
+
+```bash
+for o in 0.1 0.25; do
+  for l in none snake vortex roundabout; do
+    ./build/main run -l $l -n 10 -r 20 --obstacles $o -g 5 -t 5000 -s 42 -q -o obstacles.csv
+  done
+done
+```
+
 #grid(
-  
+
 )
 
 == Modification 3 : Introduction de tricheurs (`--cheaters 0.1, 0.3, 0.5`)
 
+Prédiction :
+- Les tricheurs (qui suivent `none`) vont casser la garantie 0-conflit de `snake`, et augmenter les conflits sur `vortex` et `roundabout`, tout en réduisant potentiellement la longueur moyenne des trajets.
+
+```bash
+for c in 0.1 0.3 0.5; do
+  for l in snake vortex roundabout; do
+    ./build/main run -l $l -n 10 -r 20 --cheaters $c -g 5 -t 5000 -s 42 -q -o tricheurs.csv
+  done
+done
+```
+
 #grid(
-  
+
 )
 
 == Modification 4 : Variation de la taille de la grille (`-n 6, 10, 14, 20` avec `-d 0.2`)
 
+Prédiction : 
+- Le coût de `snake` doit croître quadratiquement en $O(n^2)$.
+- `vortex` et `roundabout` doivent croître linéairement en $O(n)$.
+- `none` devrait saturer sur les grandes grilles à cause du nombre absolu élevé de robots (`39` puis `80`).
+
+```bash
+for n in 6 10 14 20; do
+  for l in none snake vortex roundabout; do
+    ./build/main run -l $l -n $n -d 0.2 -g 5 -t 5000 -s 42 -q -o taille.csv
+  done
+done
+```
+
 #grid(
-  
+
 )
 
 = Démarches d'implémentation du projet
@@ -192,5 +366,3 @@
 - Robots terminés qui bloquaient la grille : les robots ayant atteint leur quota restaient garés sur la grille et bloquaient complètement le cycle de `snake`. Corrigé en faisant sortir les robots terminés de la grille.
 - Interblocages persistants sur `none` et `roundabout` : deux robots face à face rejouaient indéfiniment le même plus court chemin statique. Corrigé par l'ajout de `stuck_steps` et d'une replafnification du chemin contournant les cases occupées dès que `stuck_steps >= 2`.
 - Curseur du terminal caché après `Ctrl+C` : résolu par l'ajout de gestionnaires `SIGINT`/`SIGTERM`.
-
-= Retour d'expérience
