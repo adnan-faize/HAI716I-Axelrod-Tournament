@@ -14,7 +14,8 @@ void Command::print_shared_usage() const {
         "  -n, --size <int>         Grid dimension (default : 10)\n"
         "  -r, --robots <int>       Number of robots (default : 20)\n"
         "  -d, --density <float>    Occupancy ratio in (0, 1) (mutually exclusive with --robots)\n"
-        "  -t, --steps <int>        Simulation duration (default : 1000)\n"
+        "  -g, --destinations <int> Destinations per robot (default : 10)\n"
+        "  -t, --max-steps <int>    Maximum simulation steps (default : 5000)\n"
         "  -s, --seed <uint>        Random seed (default : 42)\n"
         "  -c, --conflict <mode>    Conflict policy : cancel | priority | random (default : priority)\n"
         "      --obstacles <float>  Obstacle ratio in [0.0, 0.8] (default : 0.0)\n"
@@ -28,20 +29,21 @@ void Command::print_shared_usage() const {
 Command::ParseResult Command::parse_arguments(int argc, char** argv, Config& cfg) const {
     optind = 1;
 
-    std::string short_opts = "n:r:d:t:s:c:o:qh" + extra_short_options();
+    std::string short_opts = "n:r:d:g:t:s:c:o:qh" + extra_short_options();
 
     std::vector<struct option> long_opts = {
-        { "size",      required_argument, nullptr, 'n' },
-        { "robots",    required_argument, nullptr, 'r' },
-        { "density",   required_argument, nullptr, 'd' },
-        { "steps",     required_argument, nullptr, 't' },
-        { "seed",      required_argument, nullptr, 's' },
-        { "conflict",  required_argument, nullptr, 'c' },
-        { "obstacles", required_argument, nullptr, OPT_OBSTACLES },
-        { "cheaters",  required_argument, nullptr, OPT_CHEATERS },
-        { "output",    required_argument, nullptr, 'o' },
-        { "quiet",     no_argument,       nullptr, 'q' },
-        { "help",      no_argument,       nullptr, 'h' },
+        { "size",         required_argument, nullptr, 'n' },
+        { "robots",       required_argument, nullptr, 'r' },
+        { "density",      required_argument, nullptr, 'd' },
+        { "destinations", required_argument, nullptr, 'g' },
+        { "max-steps",    required_argument, nullptr, 't' },
+        { "seed",         required_argument, nullptr, 's' },
+        { "conflict",     required_argument, nullptr, 'c' },
+        { "obstacles",    required_argument, nullptr, OPT_OBSTACLES },
+        { "cheaters",     required_argument, nullptr, OPT_CHEATERS },
+        { "output",       required_argument, nullptr, 'o' },
+        { "quiet",        no_argument,       nullptr, 'q' },
+        { "help",         no_argument,       nullptr, 'h' },
     };
 
     auto extra_long = extra_long_options();
@@ -64,8 +66,11 @@ Command::ParseResult Command::parse_arguments(int argc, char** argv, Config& cfg
                 case 'd':
                     cfg.density = std::stod(optarg);
                     break;
+                case 'g':
+                    cfg.destinations = std::stoi(optarg);
+                    break;
                 case 't':
-                    cfg.steps = std::stoi(optarg);
+                    cfg.max_steps = std::stoi(optarg);
                     break;
                 case 's': {
                     unsigned long val = std::stoul(optarg);

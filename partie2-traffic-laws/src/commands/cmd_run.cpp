@@ -78,7 +78,7 @@ namespace {
             "  ./main run [options]\n"
             "\n"
             "Options :\n"
-            "  -l, --law <name>         Social law : none | snake (default : none)\n"
+            "  -l, --law <name>         Social law : none | snake | vortex | roundabout (default : none)\n"
             "      --delay <ms>         Delay between frames in ms (default : 50)\n"
             "\n"
             << std::endl;
@@ -92,7 +92,7 @@ namespace {
         TerminalGrid grid_view(cfg.quiet, m_delay_ms);
         grid_view.begin(sim, cfg, law);
 
-        for (int t = 1; t <= cfg.steps && !grid_view.interrupted(); ++t) {
+        for (int t = 1; t <= cfg.max_steps && !sim.is_finished() && !grid_view.interrupted(); ++t) {
             sim.step();
             grid_view.update(sim, cfg, law, t);
         }

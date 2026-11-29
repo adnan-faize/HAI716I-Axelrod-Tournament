@@ -69,6 +69,7 @@ Simulation::Simulation(const Config& cfg, const Law& law)
         r.pos = free_positions[i];
         r.destination = assign_new_destination(r.pos);
         r.steps_in_current_trip = 0;
+        r.destinations_remaining = m_cfg.destinations;
         r.is_cheater = cheater_flags[i];
         m_robots.push_back(r);
     }
@@ -92,9 +93,9 @@ void Simulation::resolve_conflicts(std::vector<position>& intended) {
 
         // 1. Detect and resolve swap (head-on) conflicts: i -> pos[j] and j -> pos[i]
         for (int i = 0; i < n_robots; ++i) {
-            if (intended[i] == m_robots[i].pos) { continue; }
+            if (m_robots[i].destinations_remaining <= 0 || intended[i] == m_robots[i].pos) { continue; }
             for (int j = i + 1; j < n_robots; ++j) {
-                if (intended[j] == m_robots[j].pos) { continue; }
+                if (m_robots[j].destinations_remaining <= 0 || intended[j] == m_robots[j].pos) { continue; }
                 if (intended[i] == m_robots[j].pos && intended[j] == m_robots[i].pos) {
                     if (count_initial_conflicts) {
                         m_metrics.total_conflicts++;
@@ -106,9 +107,10 @@ void Simulation::resolve_conflicts(std::vector<position>& intended) {
             }
         }
 
-        // 2. Detect and resolve vertex conflicts: multiple robots targeting the same cell
+        // 2. Detect and resolve vertex conflicts: multiple active robots targeting the same cell
         std::map<int, std::vector<int>> targets;
         for (int i = 0; i < n_robots; ++i) {
+            if (m_robots[i].destinations_remaining <= 0) { continue; }
             targets[m_grid.to_index(intended[i])].push_back(i);
         }
 
@@ -165,7 +167,13 @@ void Simulation::step() {
     const size_t n_robots = m_robots.size();
     std::vector<position> intended(n_robots);
 
+    m_metrics.steps_taken++;
+
     for (size_t i = 0; i < n_robots; ++i) {
+        if (m_robots[i].destinations_remaining <= 0) {
+            intended[i] = m_robots[i].pos;
+            continue;
+        }
         const Law& active_law = m_robots[i].is_cheater ? m_none_law : m_law;
         intended[i] = Pathfinder::next_step(m_grid, m_robots[i].pos, m_robots[i].destination, active_law);
     }
@@ -173,6 +181,11 @@ void Simulation::step() {
     resolve_conflicts(intended);
 
     for (size_t i = 0; i < n_robots; ++i) {
+        if (m_robots[i].destinations_remaining <= 0) {
+            m_robots[i].pos = intended[i];
+            continue;
+        }
+
         if (intended[i] == m_robots[i].pos) {
             m_metrics.idle_steps++;
         }
@@ -183,9 +196,17 @@ void Simulation::step() {
             m_metrics.destinations_reached++;
             m_metrics.total_trip_steps += static_cast<size_t>(m_robots[i].steps_in_current_trip);
             m_robots[i].steps_in_current_trip = 0;
-            m_robots[i].destination = assign_new_destination(m_robots[i].pos);
+            m_robots[i].destinations_remaining--;
+            if (m_robots[i].destinations_remaining > 0) {
+                m_robots[i].destination = assign_new_destination(m_robots[i].pos);
+            }
         }
     }
+}
+
+bool Simulation::is_finished() const {
+    return std::all_of(m_robots.begin(), m_robots.end(),
+        [](const Robot& r) { return r.destinations_remaining <= 0; });
 }
 
 const Grid& Simulation::grid() const { return m_grid; }

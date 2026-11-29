@@ -72,20 +72,23 @@ class TerminalGrid {
                 }
             }
             for (const Robot& r : sim.robots()) {
-                cells[g.to_index(r.pos)] = r.is_cheater ? CellKind::CHEATER : CellKind::ROBOT;
+                if (r.destinations_remaining > 0) {
+                    cells[g.to_index(r.pos)] = r.is_cheater ? CellKind::CHEATER : CellKind::ROBOT;
+                }
             }
             return cells;
         }
 
-        static std::vector<std::string> format_results(const Simulation& sim, int step, int total_steps) {
+        static std::vector<std::string> format_results(const Simulation& sim, const Config& cfg, int step) {
             const Metrics& m = sim.metrics();
+            const int total_target = sim.robot_count() * cfg.destinations;
             std::ostringstream avg_ss;
             avg_ss << std::fixed << std::setprecision(2) << m.average_steps_per_trip();
 
             return {
-                "Step                 : " + std::to_string(step) + " / " + std::to_string(total_steps),
+                "Step                 : " + std::to_string(step) + " / " + std::to_string(cfg.max_steps),
                 "Total conflicts      : " + std::to_string(m.total_conflicts),
-                "Destinations reached : " + std::to_string(m.destinations_reached),
+                "Destinations reached : " + std::to_string(m.destinations_reached) + " / " + std::to_string(total_target),
                 "Avg steps per trip   : " + avg_ss.str(),
                 "Idle steps           : " + std::to_string(m.idle_steps)
             };
@@ -115,7 +118,7 @@ class TerminalGrid {
 
             m_n = sim.grid().size();
             m_prev_cells = snapshot(sim);
-            m_prev_results = format_results(sim, 0, cfg.steps);
+            m_prev_results = format_results(sim, cfg, 0);
 
             // Hide cursor while animating
             std::cout << "\033[?25l";
@@ -128,7 +131,8 @@ class TerminalGrid {
                       << "Law: " << law.name()
                       << " | Grid: " << cfg.size << "x" << cfg.size
                       << " | Robots: " << sim.robot_count()
-                      << " | Steps: " << cfg.steps << "\n"
+                      << " | Dest/robot: " << cfg.destinations
+                      << " | Max steps: " << cfg.max_steps << "\n"
                       << "Seed: " << cfg.seed
                       << " | Conflict: " << cfg.conflict
                       << " | Obstacles: " << cfg.obstacles
@@ -189,7 +193,7 @@ class TerminalGrid {
                 }
             }
 
-            std::vector<std::string> curr_results = format_results(sim, step, cfg.steps);
+            std::vector<std::string> curr_results = format_results(sim, cfg, step);
             for (size_t i = 0; i < curr_results.size(); ++i) {
                 if (curr_results[i] != m_prev_results[i]) {
                     move_to(m_results_start_row + static_cast<int>(i), 1);

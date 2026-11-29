@@ -24,6 +24,7 @@ class Simulation {
     public:
         Simulation(const Config& cfg, const Law& law);
         void step();
+        bool is_finished() const;
 
         const Grid& grid() const;
         const std::vector<Robot>& robots() const;

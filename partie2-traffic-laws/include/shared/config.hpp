@@ -10,7 +10,8 @@ struct Config {
     uint32_t size = 10;
     int robots = -1;
     double density = -1.0;
-    int steps = 1000;
+    int destinations = 10;
+    int max_steps = 5000;
     uint32_t seed = 42;
     std::string conflict = "priority";
     double obstacles = 0.0;
@@ -20,7 +21,8 @@ struct Config {
 
     void validate(bool needs_robots = true) const {
         if (size < 4) { throw std::invalid_argument("--size must be >= 4"); }
-        if (steps < 1) { throw std::invalid_argument("--steps must be >= 1"); }
+        if (destinations < 1) { throw std::invalid_argument("--destinations must be >= 1"); }
+        if (max_steps < 1) { throw std::invalid_argument("--max-steps must be >= 1"); }
         if (obstacles < 0.0 || obstacles > 0.8) { throw std::invalid_argument("--obstacles must be in [0.0, 0.8]"); }
         if (cheaters < 0.0 || cheaters > 1.0) { throw std::invalid_argument("--cheaters must be in [0.0, 1.0]"); }
         if (conflict != "cancel" && conflict != "priority" && conflict != "random") {

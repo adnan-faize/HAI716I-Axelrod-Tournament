@@ -15,10 +15,12 @@ struct Robot {
     position pos {};
     position destination {};
     int steps_in_current_trip = 0;
+    int destinations_remaining = 0;
     bool is_cheater = false;
 };
 
 struct Metrics {
+    int steps_taken = 0;
     size_t total_conflicts = 0;
     size_t destinations_reached = 0;
     size_t total_trip_steps = 0;

@@ -15,7 +15,8 @@ struct SimulationRecord {
     std::string law;
     uint32_t size = 0;
     int robots = 0;
-    int steps = 0;
+    int destinations = 0;
+    int max_steps = 0;
     uint32_t seed = 0;
     std::string conflict;
     double obstacles = 0.0;
@@ -27,7 +28,8 @@ struct SimulationRecord {
             .law = law.name(),
             .size = cfg.size,
             .robots = sim.robot_count(),
-            .steps = cfg.steps,
+            .destinations = cfg.destinations,
+            .max_steps = cfg.max_steps,
             .seed = cfg.seed,
             .conflict = cfg.conflict,
             .obstacles = cfg.obstacles,
@@ -47,7 +49,7 @@ class CsvOutput {
         }
 
         static void write_header(std::ofstream& out) {
-            out << "law,size,robots,steps,seed,conflict,obstacles,cheaters,"
+            out << "law,size,robots,destinations,max_steps,steps_taken,seed,conflict,obstacles,cheaters,"
                    "total_conflicts,destinations_reached,avg_steps_per_trip,idle_steps\n";
         }
 
@@ -55,7 +57,9 @@ class CsvOutput {
             out << r.law << ","
                 << r.size << ","
                 << r.robots << ","
-                << r.steps << ","
+                << r.destinations << ","
+                << r.max_steps << ","
+                << r.metrics.steps_taken << ","
                 << r.seed << ","
                 << r.conflict << ","
                 << r.obstacles << ","
