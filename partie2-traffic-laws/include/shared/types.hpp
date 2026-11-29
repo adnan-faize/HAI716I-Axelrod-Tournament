@@ -16,6 +16,7 @@ struct Robot {
     position destination {};
     int steps_in_current_trip = 0;
     int destinations_remaining = 0;
+    int stuck_steps = 0;
     bool is_cheater = false;
 };
 

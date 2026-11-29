@@ -169,13 +169,22 @@ void Simulation::step() {
 
     m_metrics.steps_taken++;
 
+    const int total_cells = m_grid.size() * m_grid.size();
+    std::vector<bool> occupied(total_cells, false);
+    for (const Robot& r : m_robots) {
+        if (r.destinations_remaining > 0) {
+            occupied[m_grid.to_index(r.pos)] = true;
+        }
+    }
+
     for (size_t i = 0; i < n_robots; ++i) {
         if (m_robots[i].destinations_remaining <= 0) {
             intended[i] = m_robots[i].pos;
             continue;
         }
         const Law& active_law = m_robots[i].is_cheater ? m_none_law : m_law;
-        intended[i] = Pathfinder::next_step(m_grid, m_robots[i].pos, m_robots[i].destination, active_law);
+        const std::vector<bool>* avoid = (m_robots[i].stuck_steps >= 2) ? &occupied : nullptr;
+        intended[i] = Pathfinder::next_step(m_grid, m_robots[i].pos, m_robots[i].destination, active_law, avoid);
     }
 
     resolve_conflicts(intended);
@@ -188,6 +197,9 @@ void Simulation::step() {
 
         if (intended[i] == m_robots[i].pos) {
             m_metrics.idle_steps++;
+            m_robots[i].stuck_steps++;
+        } else {
+            m_robots[i].stuck_steps = 0;
         }
         m_robots[i].pos = intended[i];
         m_robots[i].steps_in_current_trip++;
